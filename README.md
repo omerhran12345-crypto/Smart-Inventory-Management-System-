@@ -1,23 +1,736 @@
-// apps/api/src/modules/auth/guards/jwt-auth.guard.ts
-import { Injectable, ExecutionContext, UnauthorizedException } from '@nestjs/common';
-import { AuthGuard } from '@nestjs/passport';
-import { PrismaService } from '../../prisma/prisma.service';
+      // لكن الأفضل<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMS v2.0 - نظام إدارة المخزون الذكي</title>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        /* ===== Reset & Variables ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+        :root {
+            --bg-main: #f8fafc;
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --bg-input: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border-color: #e2e8f0;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            --radius: 16px;
+            --transition: 0.3s ease;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --warning: #eab308;
+        }
+        [data-theme="dark"] {
+            --bg-main: #0f172a;
+            --bg-sidebar: #1e293b;
+            --bg-card: #1e293b;
+            --bg-input: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        body {
+            background: var(--bg-main);
+            color: var(--text-primary);
+            transition: background var(--transition), color var(--transition);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+        /* ===== حاوية التطبيق ===== */
+        #app {
+            width: 100%;
+            max-width: 1400px;
+            background: var(--bg-main);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: none; /* يظهر بعد تسجيل الدخول */
+            flex-direction: row;
+            min-height: 90vh;
+            overflow: hidden;
+            transition: background var(--transition);
+        }
+        /* ===== صفحة تسجيل الدخول ===== */
+        #loginPage {
+            width: 100%;
+            max-width: 420px;
+            background: var(--bg-card);
+            padding: 40px 32px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: background var(--transition), border var(--transition);
+        }
+        #loginPage h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        #loginPage h1 i {
+            color: var(--accent);
+        }
+        #loginPage p {
+            color: var(--text-secondary);
+            margin-bottom: 28px;
+        }
+        #loginPage .form-group {
+            margin-bottom: 20px;
+        }
+        #loginPage label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        #loginPage input {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 16px;
+            outline: none;
+            transition: border var(--transition);
+        }
+        #loginPage input:focus {
+            border-color: var(--accent);
+        }
+        #loginPage button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: var(--accent);
+            color: #fff;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background var(--transition);
+            margin-top: 8px;
+        }
+        #loginPage button:hover {
+            background: var(--accent-hover);
+        }
+        #loginError {
+            color: var(--danger);
+            font-size: 14px;
+            margin-top: 12px;
+            display: none;
+        }
+        /* ===== Sidebar ===== */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-sidebar);
+            border-left: 1px solid var(--border-color);
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: background var(--transition), border var(--transition);
+            flex-shrink: 0;
+        }
+        .sidebar .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .sidebar .logo i {
+            font-size: 28px;
+        }
+        .sidebar a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: background var(--transition), color var(--transition);
+            font-weight: 500;
+        }
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: var(--accent);
+            color: #fff;
+        }
+        .sidebar a i {
+            width: 20px;
+            text-align: center;
+        }
+        .sidebar .bottom {
+            margin-top: auto;
+            border-top: 1px solid var(--border-color);
+            padding-top: 16px;
+        }
+        /* ===== Main Content ===== */
+        .main {
+            flex: 1;
+            padding: 24px 32px;
+            overflow-y: auto;
+            max-height: 90vh;
+        }
+        /* ===== Header ===== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .header .page-title {
+            font-size: 28px;
+            font-weight: 700;
+        }
+        .header .actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .header .actions button {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: background var(--transition);
+        }
+        .header .actions button:hover {
+            background: var(--border-color);
+        }
+        .header .actions .lang-toggle {
+            font-size: 16px;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 30px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+        .header .actions .lang-toggle:hover {
+            background: var(--accent);
+            color: #fff;
+        }
+        /* ===== KPI Cards ===== */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+        .kpi-card {
+            background: var(--bg-card);
+            padding: 20px 24px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: background var(--transition), border var(--transition), transform 0.2s;
+        }
+        .kpi-card:hover {
+            transform: translateY(-4px);
+        }
+        .kpi-card .label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+        .kpi-card .value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+        .kpi-card .change {
+            font-size: 13px;
+            margin-top: 6px;
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 30px;
+            background: #dcfce7;
+            color: #166534;
+        }
+        .kpi-card .change.danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .kpi-card .change.warning {
+            background: #fef9c3;
+            color: #854d0e;
+        }
+        /* ===== Charts ===== */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        .chart-box {
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+        .chart-box h3 {
+            margin-bottom: 16px;
+            font-size: 18px;
+        }
+        .chart-box canvas {
+            max-height: 240px;
+            width: 100% !important;
+        }
+        /* ===== Citizen Portal ===== */
+        .citizen-section {
+            background: var(--bg-card);
+            padding: 24px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            margin-top: 20px;
+        }
+        .citizen-section .search-box {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .citizen-section .search-box input {
+            flex: 1;
+            padding: 12px 18px;
+            border-radius: 30px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 16px;
+            outline: none;
+            transition: border var(--transition);
+        }
+        .citizen-section .search-box input:focus {
+            border-color: var(--accent);
+        }
+        .citizen-section .search-box button {
+            padding: 12px 28px;
+            border-radius: 30px;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background var(--transition);
+        }
+        .citizen-section .search-box button:hover {
+            background: var(--accent-hover);
+        }
+        .product-result {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        .product-item {
+            background: var(--bg-main);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+        .product-item h4 {
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+        .product-item .price {
+            font-weight: 700;
+            color: var(--accent);
+        }
+        .product-item .location {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        /* ===== Responsive ===== */
+        @media (max-width: 900px) {
+            #app { flex-direction: column; }
+            .sidebar { width: 100%; border-left: none; border-bottom: 1px solid var(--border-color); flex-direction: row; flex-wrap: wrap; height: auto; padding: 12px 16px; }
+            .sidebar .logo { margin-bottom: 0; }
+            .sidebar a { padding: 8px 12px; font-size: 14px; }
+            .sidebar .bottom { border-top: none; padding-top: 0; margin-top: 0; }
+            .main { padding: 16px; max-height: none; }
+            .charts-row { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 480px) {
+            .header .page-title { font-size: 20px; }
+            .kpi-grid { grid-template-columns: 1fr; }
+            #loginPage { padding: 24px 16px; }
+        }
+        /* ===== RTL/LTR ===== */
+        [dir="ltr"] .sidebar { border-left: none; border-right: 1px solid var(--border-color); }
+        [dir="ltr"] .header .actions { flex-direction: row; }
+        /* ===== تسجيل الدخول - إخفاء/إظهار ===== */
+        .hidden { display: none !important; }
+        .flex-center { display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    </style>
+</head>
+<body>
+    <!-- ===== صفحة تسجيل الدخول ===== -->
+    <div id="loginPage" class="flex-center">
+        <div style="width:100%;">
+            <h1><i class="fas fa-cubes"></i> SIMS</h1>
+            <p data-i18n="loginSub">تسجيل الدخول إلى نظام إدارة المخزون الذكي</p>
+            <div class="form-group">
+                <label data-i18n="email">البريد الإلكتروني</label>
+                <input type="email" id="loginEmail" placeholder="admin@sims.com" value="admin@sims.com">
+            </div>
+            <div class="form-group">
+                <label data-i18n="password">كلمة المرور</label>
+                <input type="password" id="loginPassword" placeholder="••••••••" value="123456">
+            </div>
+            <button id="loginBtn" data-i18n="login">تسجيل الدخول</button>
+            <div id="loginError">بيانات الدخول غير صحيحة</div>
+        </div>
+    </div>
 
-@Injectable()
-export class JwtAuthGuard extends AuthGuard('jwt') {
-  constructor(private prisma: PrismaService) {
-    super();
-  }
+    <!-- ===== التطبيق الرئيسي (يظهر بعد تسجيل الدخول) ===== -->
+    <div id="app">
+        <!-- Sidebar -->
+        <nav class="sidebar" id="sidebar">
+            <div class="logo"><i class="fas fa-cubes"></i> SIMS</div>
+            <a href="#" class="active"><i class="fas fa-chart-pie"></i> <span data-i18n="dashboard">لوحة التحكم</span></a>
+            <a href="#"><i class="fas fa-boxes"></i> <span data-i18n="inventory">المخزون</span></a>
+            <a href="#"><i class="fas fa-receipt"></i> <span data-i18n="invoices">الفواتير</span></a>
+            <a href="#"><i class="fas fa-users"></i> <span data-i18n="customers">العملاء</span></a>
+            <a href="#"><i class="fas fa-robot"></i> <span data-i18n="ai">الذكاء الاصطناعي</span></a>
+            <a href="#"><i class="fas fa-search"></i> <span data-i18n="citizen">البوابة العامة</span></a>
+            <div class="bottom">
+                <a href="#"><i class="fas fa-cog"></i> <span data-i18n="settings">الإعدادات</span></a>
+                <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> <span data-i18n="logout">تسجيل الخروج</span></a>
+            </div>
+        </nav>
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    const result = (await super.canActivate(context)) as boolean;
-    if (!result) return false;
+        <!-- Main -->
+        <div class="main">
+            <!-- Header -->
+            <header class="header">
+                <h1 class="page-title" data-i18n="dashboard">لوحة التحكم</h1>
+                <div class="actions">
+                    <button class="dark-toggle" id="darkToggle" aria-label="تبديل الوضع المظلم">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <button class="lang-toggle" id="langToggle">EN</button>
+                    <button><i class="fas fa-bell"></i></button>
+                    <button><i class="fas fa-user-circle"></i></button>
+                </div>
+            </header>
 
-    const request = context.switchToHttp().getRequest();
-    const user = request.user;
-    if (user?.tenantId) {
-      // نمرر الطلب كاملاً داخل سياق الـ tenant عبر Interceptor (لكن نكتفي بتعيين السياق هنا)
-      // لكن الأفضل استخدام Interceptor، لكن سنقوم بتعيين السياق مؤقتاً باستخدام runWithTenant
+            <!-- KPI -->
+            <section class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="label" data-i18n="todaySales">المبيعات اليوم</div>
+                    <div class="value" id="todaySales">1,250,000 SDG</div>
+                    <span class="change"><i class="fas fa-arrow-up"></i> +12%</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="label" data-i18n="profit">الربح</div>
+                    <div class="value" id="profit">340,000 SDG</div>
+                    <span class="change"><i class="fas fa-arrow-up"></i> +8%</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="label" data-i18n="invoicesCount">عدد الفواتير</div>
+                    <div class="value" id="invoicesCount">42</div>
+                    <span class="change"><i class="fas fa-arrow-up"></i> +5%</span>
+                </div>
+                <div class="kpi-card">
+                    <div class="label" data-i18n="lowStock">أقل مخزون</div>
+                    <div class="value" id="lowStock">7</div>
+                    <span class="change danger"><i class="fas fa-exclamation-triangle"></i> تنبيه</span>
+                </div>
+            </section>
+
+            <!-- Charts -->
+            <section class="charts-row">
+                <div class="chart-box">
+                    <h3 data-i18n="sales30Days">المبيعات آخر 30 يوم</h3>
+                    <canvas id="salesChart"></canvas>
+                </div>
+                <div class="chart-box">
+                    <h3 data-i18n="topProducts">أفضل 10 منتجات</h3>
+                    <canvas id="topProductsChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Citizen Portal -->
+            <section class="citizen-section">
+                <h3 style="margin-bottom:12px;" data-i18n="citizenSearch">🔍 بوابة المواطن - ابحث عن منتج</h3>
+                <div class="search-box">
+                    <input type="text" id="citizenSearchInput" placeholder="مثال: دواء بندول في الخرطوم" data-i18n="searchPlaceholder">
+                    <button id="citizenSearchBtn" data-i18n="search">بحث</button>
+                </div>
+                <div class="product-result" id="productResult">
+                    <!-- سيتم ملؤها بواسطة JS -->
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        // ===== الترجمة (i18n) =====
+        const translations = {
+            ar: {
+                loginSub: 'تسجيل الدخول إلى نظام إدارة المخزون الذكي',
+                email: 'البريد الإلكتروني',
+                password: 'كلمة المرور',
+                login: 'تسجيل الدخول',
+                dashboard: 'لوحة التحكم',
+                inventory: 'المخزون',
+                invoices: 'الفواتير',
+                customers: 'العملاء',
+                ai: 'الذكاء الاصطناعي',
+                citizen: 'البوابة العامة',
+                settings: 'الإعدادات',
+                logout: 'تسجيل الخروج',
+                todaySales: 'المبيعات اليوم',
+                profit: 'الربح',
+                invoicesCount: 'عدد الفواتير',
+                lowStock: 'أقل مخزون',
+                sales30Days: 'المبيعات آخر 30 يوم',
+                topProducts: 'أفضل 10 منتجات',
+                citizenSearch: '🔍 بوابة المواطن - ابحث عن منتج',
+                searchPlaceholder: 'مثال: دواء بندول في الخرطوم',
+                search: 'بحث'
+            },
+            en: {
+                loginSub: 'Login to Smart Inventory Management System',
+                email: 'Email',
+                password: 'Password',
+                login: 'Login',
+                dashboard: 'Dashboard',
+                inventory: 'Inventory',
+                invoices: 'Invoices',
+                customers: 'Customers',
+                ai: 'AI Assistant',
+                citizen: 'Public Portal',
+                settings: 'Settings',
+                logout: 'Logout',
+                todaySales: "Today's Sales",
+                profit: 'Profit',
+                invoicesCount: 'Invoices Count',
+                lowStock: 'Low Stock',
+                sales30Days: 'Sales Last 30 Days',
+                topProducts: 'Top 10 Products',
+                citizenSearch: '🔍 Citizen Portal - Search Product',
+                searchPlaceholder: 'e.g. Panadol in Khartoum',
+                search: 'Search'
+            }
+        };
+        let currentLang = 'ar';
+
+        function applyLanguage(lang) {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (translations[lang] && translations[lang][key]) {
+                    el.textContent = translations[lang][key];
+                }
+            });
+            if (lang === 'ar') {
+                document.documentElement.dir = 'rtl';
+                document.documentElement.lang = 'ar';
+                document.getElementById('langToggle').textContent = 'EN';
+            } else {
+                document.documentElement.dir = 'ltr';
+                document.documentElement.lang = 'en';
+                document.getElementById('langToggle').textContent = 'ع';
+            }
+            currentLang = lang;
+        }
+
+        document.getElementById('langToggle').addEventListener('click', () => {
+            const next = currentLang === 'ar' ? 'en' : 'ar';
+            applyLanguage(next);
+        });
+
+        // ===== Dark Mode =====
+        const darkToggle = document.getElementById('darkToggle');
+        let darkMode = false;
+        darkToggle.addEventListener('click', () => {
+            darkMode = !darkMode;
+            document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+            darkToggle.innerHTML = darkMode ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+        });
+
+        // ===== تسجيل الدخول (وهمي) =====
+        const loginPage = document.getElementById('loginPage');
+        const app = document.getElementById('app');
+        const loginBtn = document.getElementById('loginBtn');
+        const loginError = document.getElementById('loginError');
+
+        loginBtn.addEventListener('click', () => {
+            const email = document.getElementById('loginEmail').value.trim();
+            const pass = document.getElementById('loginPassword').value.trim();
+            // أي بريد وكلمة مرور غير فارغة تعتبر صحيحة (للعرض)
+            if (email && pass) {
+                loginPage.style.display = 'none';
+                app.style.display = 'flex';
+                loginError.style.display = 'none';
+                // تهيئة الرسوم البيانية بعد ظهور التطبيق
+                initCharts();
+                // عرض نتائج البوابة الافتراضية
+                renderDefaultProducts();
+            } else {
+                loginError.style.display = 'block';
+            }
+        });
+
+        // زر تسجيل الخروج
+        document.getElementById('logoutBtn').addEventListener('click', (e) => {
+            e.preventDefault();
+            app.style.display = 'none';
+            loginPage.style.display = 'flex';
+        });
+
+        // ===== الرسوم البيانية =====
+        let salesChartInstance, topChartInstance;
+
+        function initCharts() {
+            // تجنب إعادة إنشاء الرسم البياني إذا كان موجوداً
+            if (salesChartInstance) {
+                salesChartInstance.destroy();
+                topChartInstance.destroy();
+            }
+            // 1. مبيعات 30 يوم
+            const ctxSales = document.getElementById('salesChart').getContext('2d');
+            salesChartInstance = new Chart(ctxSales, {
+                type: 'line',
+                data: {
+                    labels: ['1', '5', '10', '15', '20', '25', '30'],
+                    datasets: [{
+                        label: currentLang === 'ar' ? 'المبيعات (SDG)' : 'Sales (SDG)',
+                        data: [1200, 1800, 1500, 2200, 2800, 2500, 3100],
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // 2. أفضل المنتجات (دونات)
+            const ctxTop = document.getElementById('topProductsChart').getContext('2d');
+            topChartInstance = new Chart(ctxTop, {
+                type: 'doughnut',
+                data: {
+                    labels: ['بانادول', 'أوميغا 3', 'كريم', 'فيتامين C', 'مضاد حيوي'],
+                    datasets: [{
+                        data: [30, 22, 18, 15, 15],
+                        backgroundColor: ['#2563eb', '#22c55e', '#eab308', '#ef4444', '#8b5cf6'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
+                }
+            });
+        }
+
+        // ===== بوابة المواطن =====
+        const defaultProducts = [
+            { name: 'بانادول أدفانس', price: '1,200 SDG', location: 'صيدلية النيل، الخرطوم', stock: '15 عبوة' },
+            { name: 'أوميغا 3', price: '2,500 SDG', location: 'صيدلية السلام، أمدرمان', stock: '8 عبوات' },
+            { name: 'كريم ترطيب', price: '850 SDG', location: 'صيدلية النخبة، الخرطوم', stock: '20 قطعة' },
+            { name: 'فيتامين سي', price: '600 SDG', location: 'صيدلية الشفاء، الخرطوم بحري', stock: '12 عبوة' }
+        ];
+
+        function renderDefaultProducts() {
+            const container = document.getElementById('productResult');
+            container.innerHTML = defaultProducts.map(p => `
+                <div class="product-item">
+                    <h4>${p.name}</h4>
+                    <div class="price">${p.price}</div>
+                    <div class="location"><i class="fas fa-map-marker-alt"></i> ${p.location}</div>
+                    <div style="font-size:13px; color:var(--text-secondary);">متوفر: ${p.stock}</div>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('citizenSearchBtn').addEventListener('click', () => {
+            const query = document.getElementById('citizenSearchInput').value.trim();
+            if (!query) {
+                renderDefaultProducts();
+                return;
+            }
+            // تصفية وهمية: أي منتج يحتوي على الكلمة المبحوثة (حالة بسيطة)
+            const filtered = defaultProducts.filter(p => 
+                p.name.includes(query) || p.location.includes(query)
+            );
+            const container = document.getElementById('productResult');
+            if (filtered.length === 0) {
+                container.innerHTML = `<p style="color:var(--text-secondary);" data-i18n="noResults">لا توجد نتائج</p>`;
+                return;
+            }
+            container.innerHTML = filtered.map(p => `
+                <div class="product-item">
+                    <h4>${p.name}</h4>
+                    <div class="price">${p.price}</div>
+                    <div class="location"><i class="fas fa-map-marker-alt"></i> ${p.location}</div>
+                    <div style="font-size:13px; color:var(--text-secondary);">متوفر: ${p.stock}</div>
+                </div>
+            `).join('');
+        });
+
+        // ===== محاكاة التحديث اللحظي =====
+        setInterval(() => {
+            if (app.style.display === 'flex') {
+                const salesEl = document.getElementById('todaySales');
+                const current = parseInt(salesEl.textContent.replace(/,/g, '').replace(' SDG', ''));
+                if (!isNaN(current)) {
+                    const newVal = current + Math.floor(Math.random() * 50000);
+                    salesEl.textContent = newVal.toLocaleString() + ' SDG';
+                }
+                const invEl = document.getElementById('invoicesCount');
+                const invCur = parseInt(invEl.textContent);
+                if (!isNaN(invCur)) {
+                    invEl.textContent = invCur + Math.floor(Math.random() * 3);
+                }
+            }
+        }, 10000);
+
+        // ===== تطبيق اللغة الافتراضية =====
+        applyLanguage('ar');
+
+        // ===== إذا كان المستخدم مسجل دخول مسبقاً (للتجربة) =====
+        // يمكن تفعيل هذا السطر لفتح التطبيق مباشرة (للتجربة):
+        // loginPage.style.display = 'none'; app.style.display = 'flex'; initCharts(); renderDefaultProducts();
+    </script>
+</body>
+</html> استخدام Interceptor، لكن سنقوم بتعيين السياق مؤقتاً باستخدام runWithTenant
       // ولكننا لا نستطيع استدعاء runWithTenant هكذا لأنها تحتاج إلى تنفيذ async.
       // لذا سنستخدم middleware أو interceptor بدلاً من ذلك.
       // لكن الحل البديل: سنقوم بتعيين tenantId في AsyncLocalStorage باستخدام middleware.
