@@ -1,0 +1,10 @@
+model Inventory {
+  id          String   @id @default(cuid())
+  productId   String
+  branchId    String
+  quantity    Int      @default(0)
+  minStock    Int      @default(0) // يمكن نقله من Product لتسهيل الاستعلام
+  product     Product  @relation(fields: [productId], references: [id])
+  branch      Branch   @relation(fields: [branchId], references: [id])
+  @@unique([branchId, productId])
+}

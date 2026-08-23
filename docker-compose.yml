@@ -1,0 +1,119 @@
+# docker-compose.yml
+# ملف تنسيق الخدمات - يقوم بتشغيل جميع خدمات النظام
+
+version: '3.8'
+
+services:
+  # قاعدة البيانات PostgreSQL
+  postgres:
+    image: postgres:16-alpine
+    container_name: sims-postgres
+    environment:
+      POSTGRES_USER: sims_user
+      POSTGRES_PASSWORD: sims_password
+      POSTGRES_DB: sims_db
+      POSTGRES_MULTIPLE_DATABASES: sims_test
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
+    networks:
+      - sims-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sims_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend API - NestJS
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: sims-api
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://sims_user:sims_password@postgres:5432/sims_db?schema=public
+      - JWT_SECRET=${JWT_SECRET:-your_super_secret_jwt_key_2024}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-your_encryption_key_32chars}
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - SMTP_FROM=${SMTP_FROM:-noreply@sims.com.sd}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - REDIS_URL=redis://redis:6379
+      - TZ=Africa/Khartoum
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ./apps/api:/app
+      - /app/node_modules
+    networks:
+      - sims-network
+    restart: unless-stopped
+
+  # Frontend - Next.js
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    container_name: sims-web
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://localhost:3001
+      - NEXT_PUBLIC_SOCKET_URL=http://localhost:3001
+      - TZ=Africa/Khartoum
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    volumes:
+      - ./apps/web:/app
+      - /app/node_modules
+      - /app/.next
+    networks:
+      - sims-network
+    restart: unless-stopped
+
+  # Redis للـ Caching والـ Real-time
+  redis:
+    image: redis:7-alpine
+    container_name: sims-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - sims-network
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+  # pgAdmin لإدارة قاعدة البيانات
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: sims-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@sims.com.sd
+      PGADMIN_DEFAULT_PASSWORD: admin123
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - sims-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  sims-network:
+    driver: bridge

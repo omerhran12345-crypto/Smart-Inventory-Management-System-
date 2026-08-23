@@ -1,0 +1,13 @@
+model InvoiceItem {
+  id          String   @id @default(cuid())
+  invoiceId   String
+  productId   String
+  quantity    Int
+  unitPrice   Float
+  cost        Float    // سعر التكلفة وقت البيع
+  totalPrice  Float
+  discount    Float    @default(0)
+  tax         Float    @default(0)
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id])
+  product     Product  @relation(fields: [productId], references: [id])
+}
